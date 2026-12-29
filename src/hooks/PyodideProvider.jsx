@@ -4,6 +4,7 @@ import { createPyodideClient } from "./pyodideClient.js";
 export const PyodideContext = createContext({
   status: "loading",
   run: async () => ({ stdout: "", stderr: "Pyodide not ready" }),
+  start: () => {},
 });
 
 export function usePyodideContext() {
@@ -21,11 +22,17 @@ function spawnWorkerAndClient(onStatusChange) {
   return { worker, client, unsubscribe };
 }
 
+// Python is a large download, so it starts when a lesson first calls `start`,
+// then keeps running while the visitor moves between pages.
 export function PyodideProvider({ children }) {
+  const [started, setStarted] = useState(false);
   const stateRef = useRef(null);
   const [status, setStatus] = useState("loading");
 
+  const start = useCallback(() => setStarted(true), []);
+
   useEffect(() => {
+    if (!started) return undefined;
     const spawned = spawnWorkerAndClient(setStatus);
     stateRef.current = spawned;
     setStatus(spawned.client.getStatus());
@@ -34,7 +41,7 @@ export function PyodideProvider({ children }) {
       spawned.unsubscribe();
       spawned.worker.terminate();
     };
-  }, []);
+  }, [started]);
 
   const run = useCallback((code, options) => {
     const current = stateRef.current;
@@ -64,5 +71,5 @@ export function PyodideProvider({ children }) {
     });
   }, []);
 
-  return <PyodideContext.Provider value={{ status, run }}>{children}</PyodideContext.Provider>;
+  return <PyodideContext.Provider value={{ status, run, start }}>{children}</PyodideContext.Provider>;
 }

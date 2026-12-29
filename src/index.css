@@ -37,3 +37,17 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* The stand-in for CodeMirror while it loads: same line height, gutter width and font. */
+.plain-editor {
+  display: block;
+  width: 100%;
+  resize: none;
+  overflow-x: auto;
+  white-space: pre;
+  background-color: #fff;
+  padding: 4px 2px 4px 34px;
+  font-family: monospace;
+  font-size: inherit;
+  line-height: 1.4;
+}

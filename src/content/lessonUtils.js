@@ -1,4 +1,6 @@
+// Accepts a full lesson or an entry of the generated lesson index, which has no blocks.
 export function getExerciseIds(lesson) {
+  if (lesson.exerciseIds) return lesson.exerciseIds;
   return lesson.blocks.filter((block) => block.type === "exercise").map((block) => block.id);
 }
 
