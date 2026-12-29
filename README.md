@@ -29,8 +29,8 @@ npm install
 npm run dev
 ```
 
-Then open the printed local URL in your browser. First load fetches and
-initializes Pyodide (~6 MB, a few seconds); it's cached by the browser after
+Then open the printed local URL in your browser. Opening the first lesson fetches
+and initializes Pyodide (~6 MB, a few seconds); it's cached by the browser after
 that.
 
 ## Scripts
@@ -47,6 +47,7 @@ that.
 ## Project Structure
 
 ```
+build/                      # Vite plugins: lesson index, ready-compressed assets
 src/
   worker/pyodideWorker.js   # Loads Pyodide once, executes code, captures stdout
   hooks/                    # Pyodide client + React context, progress tracking
@@ -55,6 +56,19 @@ src/
   content/courses/          # Lesson content, organized by course
   pages/                    # Home and Lesson route components
 ```
+
+Each lesson is downloaded only when it is opened. The home page and sidebar use
+`virtual:lesson-index`, which the build generates from the lesson files, so adding
+a lesson still only means adding its file and listing it in `lessonIndex.js`.
+
+## Deploying
+
+`npm run build`, then upload the contents of `dist/`, with `index.html` last.
+
+- Upload the `.gz` and `.br` files too. `.htaccess` serves them to browsers.
+- Keep the previous files in `assets/` for a few weeks, for visitors whose browser
+  still has the previous `index.html`.
+- Compare `.htaccess` with the live one first. It may have been edited on the host.
 
 Design and implementation notes (from the original build process) live in
 [`docs/superpowers/`](docs/superpowers/).

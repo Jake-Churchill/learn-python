@@ -1,17 +1,29 @@
+import { use, useEffect } from "react";
 import { useParams } from "react-router-dom";
-import { lessons } from "../content/courses/python-core/lessonIndex.js";
+import { lessonIndex as lessons } from "virtual:lesson-index";
+import { loadLessonContent } from "../content/lessonLoader.js";
+import { usePyodideContext } from "../hooks/PyodideProvider.jsx";
 import { useProgress } from "../hooks/useProgress.js";
 import { blockRegistry } from "../blocks/registry.js";
 import LessonLayout from "../components/LessonLayout.jsx";
 
 export default function Lesson() {
   const { slug } = useParams();
-  const { progress, markExerciseComplete } = useProgress();
-  const lesson = lessons.find((l) => l.slug === slug);
+  const entry = lessons.find((l) => l.slug === slug);
 
-  if (!lesson) {
+  if (!entry) {
     return <p className="bg-paper p-8 font-body text-ink">Lesson not found.</p>;
   }
+  return <LessonPage entry={entry} />;
+}
+
+function LessonPage({ entry }) {
+  const { slug } = entry;
+  const lesson = use(loadLessonContent(entry));
+  const { progress, markExerciseComplete } = useProgress();
+  const { start } = usePyodideContext();
+
+  useEffect(() => start(), [start]);
 
   return (
     <LessonLayout lessons={lessons} progress={progress} currentSlug={slug}>

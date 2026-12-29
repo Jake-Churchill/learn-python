@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { lessons } from "../content/courses/python-core/lessonIndex.js";
+import { lessonIndex as lessons } from "virtual:lesson-index";
 import { useProgress } from "../hooks/useProgress.js";
 import {
   getContinueLesson,

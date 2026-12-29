@@ -1,8 +1,29 @@
 RewriteEngine On
 
+# Added 2026-12-26 to save bandwidth: refuse crawlers that identify themselves,
+# except the main search engines and link-preview fetchers. robots.txt stays open.
+# Safe to remove; a copy of the file as it was is in ~/python.jakechurchill.com.htaccess.before-2026-12-26
+RewriteCond %{REQUEST_URI} !^/robots\.txt$
+RewriteCond %{HTTP_USER_AGENT} (bot|crawl|spider|slurp) [NC]
+RewriteCond %{HTTP_USER_AGENT} !(Googlebot|bingbot|DuckDuckBot|Applebot|Twitterbot|Slackbot|Discordbot|LinkedInBot|TelegramBot|redditbot) [NC]
+RewriteRule ^ - [F,L]
+
 # Force HTTPS
 RewriteCond %{HTTPS} off
 RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+# Serve the ready-compressed copy of a script or stylesheet (made by the build) when the
+# browser accepts it. It is much smaller than what the server's own compression produces.
+RewriteCond %{HTTP:Accept-Encoding} \bbr\b
+RewriteCond %{REQUEST_FILENAME}.br -f
+RewriteRule ^(assets/.+\.(?:js|css))$ /$1.br [L]
+RewriteCond %{HTTP:Accept-Encoding} \bgzip\b
+RewriteCond %{REQUEST_FILENAME}.gz -f
+RewriteRule ^(assets/.+\.(?:js|css))$ /$1.gz [L]
+
+# A missing asset is a real 404, not the home page.
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteRule ^assets/ - [R=404,L]
 
 # SPA fallback: serve index.html for client-side routes like /lessons/:slug
 RewriteCond %{REQUEST_FILENAME} !-f
@@ -17,3 +38,42 @@ RewriteRule ^ /index.html [L]
   # 'wasm-unsafe-eval' is required for Pyodide to compile WebAssembly.
   Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; worker-src 'self' blob:; connect-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
 </IfModule>
+
+# Describe the ready-compressed copies correctly, and don't compress them a second time.
+<FilesMatch "\.js\.(gz|br)$">
+  ForceType text/javascript
+</FilesMatch>
+<FilesMatch "\.css\.(gz|br)$">
+  ForceType text/css
+</FilesMatch>
+<IfModule mod_mime.c>
+  AddEncoding gzip .gz
+  AddEncoding br .br
+</IfModule>
+<IfModule mod_setenvif.c>
+  SetEnvIf Request_URI "\.(gz|br)$" no-gzip no-brotli
+</IfModule>
+
+# Compress everything else that is text.
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/css text/javascript application/javascript application/json
+</IfModule>
+
+# Built files have a content hash in their name, so browsers can keep them for good.
+# index.html names the current files, so browsers must check it on every visit.
+<IfModule mod_headers.c>
+  <FilesMatch "-[A-Za-z0-9_-]{8}\.(js|css)(\.(gz|br))?$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+    Header merge Vary "Accept-Encoding"
+  </FilesMatch>
+  <FilesMatch "^index\.html$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>
+
+# php -- BEGIN cPanel-generated handler, do not edit
+# Set the “ea-php85” package as the default “PHP” programming language.
+<IfModule mime_module>
+  AddHandler application/x-httpd-ea-php85___lsphp .php .php8 .phtml
+</IfModule>
+# php -- END cPanel-generated handler, do not edit
